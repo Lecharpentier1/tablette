@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Mon ciel</title>
+<style>
+*{box-sizing:border-box;-webkit-box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{min-height:100%}
+body{margin:0;padding:34px 16px 120px;min-height:100vh;color:#fff;font-family:-apple-system,Roboto,Helvetica,Arial,sans-serif;font-size:20px;text-shadow:0 1px 4px rgba(0,30,70,.25)}
+#ciel{position:fixed;top:0;left:0;right:0;bottom:0;z-index:-1;overflow:hidden;background:linear-gradient(#2f7fd8,#9fd0f5)}
+body.nuit #ciel{background:linear-gradient(#0b1437,#3b4a7a)}
+body.gris #ciel{background:linear-gradient(#56677c,#a3b2c2)}
+.nuage{position:absolute;width:260px;height:80px;border-radius:80px;background:#fff;opacity:.35;-webkit-animation:passe 90s linear infinite;animation:passe 90s linear infinite}
+.nuage:before,.nuage:after{content:"";position:absolute;background:#fff;border-radius:50%}
+.nuage:before{width:120px;height:120px;left:40px;top:-55px}
+.nuage:after{width:80px;height:80px;right:40px;top:-32px}
+@-webkit-keyframes passe{from{-webkit-transform:translateX(-300px)}to{-webkit-transform:translateX(1400px)}}
+@keyframes passe{from{transform:translateX(-300px)}to{transform:translateX(1400px)}}
+.page{display:none;max-width:760px;margin:0 auto}
+.page.on{display:block}
+.verre,nav{background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.4);border-radius:30px;-webkit-backdrop-filter:blur(18px) saturate(160%);backdrop-filter:blur(18px) saturate(160%);box-shadow:0 8px 30px rgba(0,30,70,.18),inset 0 1px 0 rgba(255,255,255,.4)}
+.verre{padding:22px;margin-bottom:16px;text-align:center}
+#heure{font-size:130px;font-size:23vmin;font-weight:200;line-height:1.1}
+#temp{font-size:84px;font-weight:200}
+.petit{font-size:16px;opacity:.85;margin:6px 0}
+#prev{display:-webkit-flex;display:flex;margin:14px 0}
+#prev div{-webkit-flex:1;flex:1;font-size:17px;line-height:1.7}
+h1{font-weight:600;font-size:32px;margin:6px 10px 16px}
+button,input{font-family:inherit;font-size:20px;height:54px;border:0;border-radius:27px;-webkit-appearance:none}
+button{padding:0 24px;background:rgba(255,255,255,.28);color:#fff;margin:4px}
+button.plein{background:#fff;color:#1560b0;text-shadow:none}
+input{width:68%;padding:0 20px;background:rgba(255,255,255,.9);color:#123}
+ul{list-style:none;padding:0;text-align:left}
+li{display:-webkit-flex;display:flex;border-top:1px solid rgba(255,255,255,.3)}
+li span{-webkit-flex:1;flex:1;padding:16px 8px;word-break:break-word}
+li.fait span{text-decoration:line-through;opacity:.55}
+li button{background:none;font-size:28px}
+#chrono{font-size:110px;font-weight:200;margin:10px 0}
+nav{position:fixed;left:50%;bottom:16px;width:520px;max-width:96%;-webkit-transform:translateX(-50%);transform:translateX(-50%);padding:6px;display:-webkit-flex;display:flex}
+nav button{-webkit-flex:1;flex:1;background:none;margin:0;padding:0;font-size:18px}
+nav button.on{background:#fff;color:#1560b0;text-shadow:none}
+.vert{background:rgba(30,160,95,.55)}
+table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:left}
+th,td{padding:14px 8px;border-bottom:1px solid rgba(255,255,255,.3);word-wrap:break-word;font-size:18px}
+th{font-size:15px;opacity:.85}
+td button{height:40px;padding:0;width:40px;margin:0}
+.vert input{width:100%;margin-bottom:10px}
+.touches button{width:30%;height:100px;margin:1%;padding:0;border-radius:30px}
+.touches button:active{background:rgba(255,255,255,.7)}
+</style>
+</head>
+<body>
+<div id="ciel">
+  <div class="nuage" style="top:12%"></div>
+  <div class="nuage" style="top:45%;-webkit-animation-delay:-35s;animation-delay:-35s"></div>
+  <div class="nuage" style="top:76%;-webkit-animation-delay:-65s;animation-delay:-65s"></div>
+</div>
+
+<div class="page on">
+  <div class="verre"><div id="heure">--:--</div><div id="date"></div></div>
+  <div class="verre">
+    <div id="ville"></div>
+    <div id="temp">--°</div>
+    <div id="etat">Chargement…</div>
+    <div id="prev"></div>
+    <p class="petit" id="maj"></p>
+    <button onclick="changerVille()">Changer de ville</button>
+    <button onclick="meteo()">Actualiser</button>
+  </div>
+  <div class="verre" onclick="changerDate()"><div id="rebours"></div><p class="petit">Touche pour changer l’événement</p></div>
+</div>
+
+<div class="page">
+  <h1>À penser</h1>
+  <div class="verre">
+    <input type="text" id="champ" placeholder="Un truc à ne pas oublier">
+    <button class="plein" onclick="ajouter()">Ajouter</button>
+    <ul id="liste"></ul>
+  </div>
+</div>
+
+<div class="page">
+  <h1>Minuteur</h1>
+  <div class="verre">
+    <div id="chrono">00:00</div>
+    <button onclick="lancer(5)">5 min</button>
+    <button onclick="lancer(15)">15 min</button>
+    <button onclick="lancer(25)">25 min</button>
+    <button onclick="lancer(50)">50 min</button>
+    <br><button class="plein" onclick="arreter()">Arrêter</button>
+  </div>
+</div>
+<div class="page">
+  <h1>Mon tableau</h1>
+  <div class="verre vert">
+    <input type="text" id="c0" placeholder="Site ou appli">
+    <input type="text" id="c1" placeholder="Identifiant ou pseudo">
+    <input type="text" id="c2" placeholder="Indice (jamais le mot de passe)">
+    <button class="plein" onclick="ajouterLigne()">Ajouter la ligne</button>
+  </div>
+  <div class="verre vert">
+    <table><thead><tr><th>Site</th><th>Identifiant</th><th>Indice</th><th style="width:48px"></th></tr></thead><tbody id="lignes"></tbody></table>
+  </div>
+</div>
+<div class="page">
+  <h1>Mon PC</h1>
+  <div class="verre" id="verrou">
+    <input type="password" id="mdp" placeholder="Mot de passe">
+    <button class="plein" onclick="ouvrir()">Ouvrir</button>
+  </div>
+  <div class="verre touches" id="manette" style="display:none"><button onclick="pc('prec')">Précédent</button><button onclick="pc('pause')">Lecture / Pause</button><button onclick="pc('suiv')">Suivant</button><button onclick="pc('recul')">Reculer</button><button onclick="pc('muet')">Muet</button><button onclick="pc('avance')">Avancer</button><button onclick="pc('moins')">Son −</button><button onclick="pc('plus')">Son +</button><br><button onclick="oublier()">Verrouiller</button></div>
+  <p class="petit" id="retour"></p>
+</div>
+
+<nav>
+  <button class="on" onclick="aller(0)">Accueil</button>
+  <button onclick="aller(1)">À penser</button>
+  <button onclick="aller(2)">Minuteur</button>
+  <button onclick="aller(3)">Tableau</button>
+  <button id="ongletpc" style="display:none" onclick="aller(4)">PC</button>
+</nav>
+
+<script>
+function $(id){return document.getElementById(id)}
+function lire(c,d){try{return JSON.parse(localStorage.getItem(c))||d}catch(e){return d}}
+function ecrire(c,v){try{localStorage.setItem(c,JSON.stringify(v))}catch(e){}}
+function deux(n){return (n<10?'0':'')+n}
+
+var page=0,x=null,y=null;
+function aller(n){
+  page=n;
+  var p=document.querySelectorAll('.page'),b=document.querySelectorAll('nav button'),i;
+  for(i=0;i<p.length;i++){p[i].className=i===n?'page on':'page';b[i].className=i===n?'on':''}
+  window.scrollTo(0,0);
+}
+document.addEventListener('touchstart',function(e){x=e.touches[0].clientX;y=e.touches[0].clientY});
+document.addEventListener('touchend',function(e){
+  var dx=e.changedTouches[0].clientX-x,dy=e.changedTouches[0].clientY-y;
+  if(Math.abs(dx)>80&&Math.abs(dx)>2*Math.abs(dy))aller(Math.max(0,Math.min(location.protocol==='http:'?4:3,page+(dx<0?1:-1))));
+});
+
+var jours=['Dimanche','Lundi','Mardi','Mercredi','Jeudi','Vendredi','Samedi'];
+var mois=['janvier','février','mars','avril','mai','juin','juillet','août','septembre','octobre','novembre','décembre'];
+function horloge(){
+  var d=new Date();
+  $('heure').textContent=deux(d.getHours())+':'+deux(d.getMinutes());
+  $('date').textContent=jours[d.getDay()]+' '+d.getDate()+' '+mois[d.getMonth()];
+  rebours();
+}
+
+var evt=lire('evt',{nom:'Nouvel An',j:1,m:1});
+function rebours(){
+  var n=new Date(),a=new Date(n.getFullYear(),n.getMonth(),n.getDate()),c=new Date(n.getFullYear(),evt.m-1,evt.j);
+  if(c<a)c.setFullYear(c.getFullYear()+1);
+  var r=Math.round((c-a)/86400000);
+  $('rebours').textContent=r===0?evt.nom+' : c’est aujourd’hui !':evt.nom+' dans '+r+(r>1?' jours':' jour');
+}
+function changerDate(){
+  var nom=prompt('Nom de l’événement',evt.nom);if(!nom)return;
+  var d=prompt('Date (jour/mois)',evt.j+'/'+evt.m);if(!d)return;
+  var p=d.split('/'),j=parseInt(p[0],10),m=parseInt(p[1],10);
+  if(!(j>=1&&j<=31&&m>=1&&m<=12)){alert('Écris la date comme ceci : 14/7');return}
+  evt={nom:nom,j:j,m:m};ecrire('evt',evt);rebours();
+}
+
+var lieu=lire('lieu',{nom:'Toulouse',lat:43.6,lon:1.44});
+function get(url,ok){
+  var r=new XMLHttpRequest();
+  function rate(){$('etat').textContent='Météo indisponible. Touche Actualiser.'}
+  r.open('GET',url);
+  r.onload=function(){try{ok(JSON.parse(r.responseText))}catch(e){rate()}};
+  r.onerror=rate;
+  r.send();
+}
+function temps(c){
+  if(c===0)return ['☀️','Dégagé'];
+  if(c<=2)return ['⛅️','Éclaircies'];
+  if(c===3)return ['☁️','Couvert'];
+  if(c<=48)return ['🌫','Brouillard'];
+  if(c<=67)return ['🌧','Pluie'];
+  if(c<=77)return ['❄️','Neige'];
+  if(c<=82)return ['🌦','Averses'];
+  if(c<=86)return ['🌨','Averses de neige'];
+  return ['⛈','Orage'];
+}
+function meteo(){
+  var v=lieu;
+  $('ville').textContent=v.nom;
+  get('https://api.open-meteo.com/v1/meteofrance?latitude='+v.lat+'&longitude='+v.lon+'&current=temperature_2m,apparent_temperature,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=4',function(d){
+    if(v!==lieu)return;
+    var c=d.current,q=d.daily,t=temps(c.weather_code),h='',i,j,n=new Date();
+    $('temp').textContent=Math.round(c.temperature_2m)+'°';
+    $('etat').textContent=t[0]+' '+t[1]+', ressenti '+Math.round(c.apparent_temperature)+'°';
+    for(i=1;i<q.time.length;i++){
+      j=new Date(q.time[i]+'T12:00:00Z');
+      h+='<div>'+jours[j.getDay()].slice(0,3)+'<br>'+temps(q.weather_code[i])[0]+'<br>'+Math.round(q.temperature_2m_max[i])+'° / '+Math.round(q.temperature_2m_min[i])+'°</div>';
+    }
+    $('prev').innerHTML=h;
+    $('maj').textContent='Modèle Météo-France, via Open-Meteo. Vu à '+deux(n.getHours())+':'+deux(n.getMinutes());
+    document.body.className=!c.is_day?'nuit':(c.weather_code>=3?'gris':'');
+  });
+}
+function changerVille(){
+  var v=prompt('Nom de la ville',lieu.nom);if(!v)return;
+  get('https://geocoding-api.open-meteo.com/v1/search?count=1&language=fr&name='+encodeURIComponent(v),function(d){
+    if(!d.results){alert('Ville introuvable : '+v);return}
+    var r=d.results[0];
+    lieu={nom:r.name,lat:r.latitude,lon:r.longitude};ecrire('lieu',lieu);
+    $('temp').textContent='--°';$('prev').innerHTML='';$('maj').textContent='';
+    meteo();
+  });
+}
+
+var taches=lire('todo',[]);
+function afficher(){
+  $('liste').innerHTML='';
+  taches.forEach(function(t,i){
+    var li=document.createElement('li'),s=document.createElement('span'),b=document.createElement('button');
+    li.className=t.fait?'fait':'';
+    s.textContent=t.texte;b.textContent='×';
+    s.onclick=function(){t.fait=!t.fait;ecrire('todo',taches);afficher()};
+    b.onclick=function(){taches.splice(i,1);ecrire('todo',taches);afficher()};
+    li.appendChild(s);li.appendChild(b);$('liste').appendChild(li);
+  });
+}
+function ajouter(){
+  var v=$('champ').value.trim();if(!v)return;
+  taches.push({texte:v,fait:false});ecrire('todo',taches);$('champ').value='';afficher();
+}
+$('champ').onkeydown=function(e){if(e.keyCode===13)ajouter()};
+
+var fin=0,audio=null;
+function lancer(min){
+  var A=window.AudioContext||window.webkitAudioContext;
+  if(A&&!audio)audio=new A();
+  if(audio){if(audio.resume)audio.resume();bip(0.01,0)}
+  fin=Date.now()+min*60000;tic();
+}
+function arreter(){fin=0;$('chrono').textContent='00:00'}
+function bip(volume,quand){
+  var o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime+quand;
+  o.frequency.value=880;g.gain.value=volume;
+  o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+0.3);
+}
+function tic(){
+  if(!fin)return;
+  var s=Math.max(0,Math.ceil((fin-Date.now())/1000));
+  $('chrono').textContent=deux(Math.floor(s/60))+':'+deux(s%60);
+  if(s===0){
+    fin=0;aller(2);$('chrono').textContent='Fini !';
+    if(audio){bip(0.5,0);bip(0.5,0.5);bip(0.5,1)}
+  }
+}
+
+var lignes=lire('tableau',[]);
+function voirLignes(){
+  $('lignes').innerHTML='';
+  lignes.forEach(function(l,i){
+    var tr=document.createElement('tr'),k,td,b=document.createElement('button');
+    for(k=0;k<3;k++){td=document.createElement('td');td.textContent=l[k];tr.appendChild(td)}
+    b.textContent='×';
+    b.onclick=function(){if(confirm('Supprimer cette ligne ?')){lignes.splice(i,1);ecrire('tableau',lignes);voirLignes()}};
+    td=document.createElement('td');td.appendChild(b);tr.appendChild(td);$('lignes').appendChild(tr);
+  });
+}
+function ajouterLigne(){
+  var l=[$('c0').value.trim(),$('c1').value.trim(),$('c2').value.trim()];
+  if(!l[0])return;
+  lignes.push(l);ecrire('tableau',lignes);
+  $('c0').value=$('c1').value=$('c2').value='';
+  voirLignes();
+}
+
+var code=lire('codepc','');
+function manette(ouverte){
+  $('manette').style.display=ouverte?'block':'none';
+  $('verrou').style.display=ouverte?'none':'block';
+}
+function pc(nom){
+  var r=new XMLHttpRequest();
+  r.open('POST','/cmd/'+nom);
+  r.setRequestHeader('X-Code',encodeURIComponent(code));
+  r.onload=function(){
+    if(r.status===204){ecrire('codepc',code);manette(true);$('retour').textContent=''}
+    else{oublier();$('retour').textContent='Mot de passe incorrect.'}
+  };
+  r.onerror=function(){$('retour').textContent='PC injoignable. La fenêtre noire est-elle ouverte ?'};
+  r.send();
+}
+function ouvrir(){code=$('mdp').value;$('mdp').value='';pc('test')}
+function oublier(){code='';ecrire('codepc','');manette(false)}
+if(location.protocol==='http:'){$('ongletpc').style.display='block';manette(!!code)}
+
+voirLignes();afficher();horloge();meteo();
+setInterval(horloge,5000);setInterval(tic,500);setInterval(meteo,900000);
+</script>
+</body>
+</html>
